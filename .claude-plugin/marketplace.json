@@ -1,0 +1,14 @@
+{
+  "name": "guia",
+  "description": "Guided building with Claude Code: one question at a time, a plan to confirm, tested building blocks with independent review. For hackathons, /guia:hackathon takes a team to a demo that runs on stage and a pitch – before the deadline.",
+  "owner": {
+    "name": "Simon Klopsch"
+  },
+  "plugins": [
+    {
+      "name": "guia",
+      "source": "./plugins/guia",
+      "description": "Guided building with Claude Code: one question at a time, a plan to confirm, tested building blocks with independent review. For hackathons, /guia:hackathon takes a team to a demo that runs on stage and a pitch – before the deadline."
+    }
+  ]
+}

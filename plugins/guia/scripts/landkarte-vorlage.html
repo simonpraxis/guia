@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landkarte: __TITEL__</title>
+<style>
+/* Farben als Rollen. Die acht Zweigfarben sind eine geprüfte Reihe: in dieser Reihenfolge
+   bleiben Nachbarn auch bei Farbfehlsichtigkeit unterscheidbar. Dunkel hat eigene Stufen. */
+:root {
+  color-scheme: light;
+  --ebene: #f9f9f7;
+  --flaeche: #fcfcfb;
+  --tinte: #0b0b0b;
+  --tinte-2: #52514e;
+  --gedaempft: #898781;
+  --haarlinie: #e1e0d9;
+  --grundlinie: #c3c2b7;
+  --rand: rgba(11, 11, 11, 0.10);
+  --wasch: rgba(11, 11, 11, 0.05);
+  --reihe-1: #2a78d6;
+  --reihe-2: #eb6834;
+  --reihe-3: #1baf7a;
+  --reihe-4: #eda100;
+  --reihe-5: #e87ba4;
+  --reihe-6: #008300;
+  --reihe-7: #6250d6;
+  --reihe-8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --ebene: #0d0d0d;
+    --flaeche: #1a1a19;
+    --tinte: #f0efec;
+    --tinte-2: #c3c2b7;
+    --haarlinie: #2c2c2a;
+    --grundlinie: #383835;
+    --rand: rgba(255, 255, 255, 0.10);
+    --wasch: rgba(255, 255, 255, 0.06);
+    --reihe-1: #3987e5;
+    --reihe-2: #d95926;
+    --reihe-3: #199e70;
+    --reihe-4: #c98500;
+    --reihe-5: #d55181;
+    --reihe-6: #0ca30c;
+    --reihe-7: #9085e9;
+    --reihe-8: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ebene: #0d0d0d;
+  --flaeche: #1a1a19;
+  --tinte: #f0efec;
+  --tinte-2: #c3c2b7;
+  --haarlinie: #2c2c2a;
+  --grundlinie: #383835;
+  --rand: rgba(255, 255, 255, 0.10);
+  --wasch: rgba(255, 255, 255, 0.06);
+  --reihe-1: #3987e5;
+  --reihe-2: #d95926;
+  --reihe-3: #199e70;
+  --reihe-4: #c98500;
+  --reihe-5: #d55181;
+  --reihe-6: #0ca30c;
+  --reihe-7: #9085e9;
+  --reihe-8: #e66767;
+}
+.farbe-0 { --farbe: var(--gedaempft); }
+.farbe-1 { --farbe: var(--reihe-1); }
+.farbe-2 { --farbe: var(--reihe-2); }
+.farbe-3 { --farbe: var(--reihe-3); }
+.farbe-4 { --farbe: var(--reihe-4); }
+.farbe-5 { --farbe: var(--reihe-5); }
+.farbe-6 { --farbe: var(--reihe-6); }
+.farbe-7 { --farbe: var(--reihe-7); }
+.farbe-8 { --farbe: var(--reihe-8); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--ebene);
+  color: var(--tinte);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.seite { max-width: 1500px; margin: 0 auto; padding: 28px 24px 40px; }
+
+.ueber { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gedaempft); }
+h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; font-weight: 650; overflow-wrap: anywhere; }
+.zusammenfassung { margin: 0 0 14px; max-width: 72ch; color: var(--tinte-2); }
+.zahlen { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 0; list-style: none; }
+.zahlen li { padding: 3px 10px; font-size: 13px; color: var(--tinte-2); background: var(--flaeche); border: 1px solid var(--rand); border-radius: 999px; }
+.zahlen b { font-weight: 600; color: var(--tinte); }
+
+.leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+.umschalter { display: inline-flex; padding: 2px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 9px; }
+.umschalter button { padding: 5px 12px; font: inherit; font-size: 13.5px; color: var(--tinte-2); background: none; border: 0; border-radius: 7px; cursor: pointer; }
+.umschalter button:hover { background: var(--wasch); }
+.umschalter button[aria-pressed="true"] { color: var(--flaeche); background: var(--tinte); }
+#nur-karte { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.knopf { padding: 6px 12px; font: inherit; font-size: 13.5px; color: var(--tinte); background: var(--flaeche); border: 1px solid var(--rand); border-radius: 9px; cursor: pointer; }
+.knopf:hover { background: var(--wasch); }
+.haken { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--tinte-2); cursor: pointer; }
+.suchfeld { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.suchfeld input { width: 230px; max-width: 60vw; padding: 6px 10px; font: inherit; font-size: 13.5px; color: var(--tinte); background: var(--flaeche); border: 1px solid var(--rand); border-radius: 9px; }
+#treffer { font-size: 12.5px; color: var(--tinte-2); white-space: nowrap; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--tinte); outline-offset: 2px; }
+
+.buehne { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.karte { padding: 20px; overflow-x: auto; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; }
+.karteninhalt { position: relative; }
+.karteninhalt svg { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
+
+/* Knoten der Karte */
+.knoten {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  padding: 9px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--tinte);
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 0.18s ease, border-color 0.12s ease;
+}
+.knoten:hover { border-color: var(--gedaempft); }
+.knoten.gewaehlt { border-color: var(--tinte); box-shadow: 0 0 0 1px var(--tinte); }
+.knoten.blass { opacity: 0.45; }
+.knoten.frisch, path.frisch { animation: erscheine 0.24s ease backwards; }
+@keyframes erscheine { from { opacity: 0; } }
+.knoten .name { font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
+.knoten .text {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--tinte-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.kopfzeile { display: flex; align-items: baseline; gap: 8px; }
+.knoten.wurzel { padding: 14px; color: var(--flaeche); background: var(--tinte); border-color: var(--tinte); }
+.knoten.wurzel .name { display: block; font-size: 16px; line-height: 1.25; }
+.knoten.wurzel .text { color: inherit; opacity: 0.75; }
+.knoten.zweig { padding-left: 18px; }
+.knoten.zweig .text { -webkit-line-clamp: 4; line-clamp: 4; }
+.knoten.zweig::before { content: ""; position: absolute; top: 9px; bottom: 9px; left: 7px; width: 4px; background: var(--farbe); border-radius: 4px; }
+.anzahl { display: block; margin-top: 1px; font-size: 12px; font-weight: 600; color: var(--tinte-2); }
+.winkel { align-self: center; margin-left: auto; font-size: 17px; line-height: 1; color: var(--tinte-2); transition: transform 0.15s ease; }
+.knoten.zweig[aria-expanded="true"] .winkel { transform: rotate(90deg); }
+.punkt { flex: none; align-self: center; width: 8px; height: 8px; background: var(--farbe); border-radius: 50%; }
+.marke { flex: none; max-width: 46%; margin-left: auto; padding: 1px 7px; overflow: hidden; font-size: 11px; color: var(--tinte-2); text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--rand); border-radius: 999px; }
+/* Hinweis auf eine Verknüpfung: sitzt auf dem Rand des Knotens und verändert dessen Höhe nicht. */
+.bezug { position: absolute; top: -9px; left: 12px; display: none; padding: 1px 8px; font-size: 10.5px; font-weight: 600; line-height: 1.5; color: var(--flaeche); white-space: nowrap; background: var(--tinte); border-radius: 999px; }
+.knoten.hat-bezug .bezug { display: block; }
+
+/* Linien: Äste in der Farbe ihres Zweigs, Pfeile für Verknüpfungen in Tinte. */
+.ast, .zweiglinie { fill: none; stroke: var(--farbe); stroke-width: 2; }
+.zweiglinie { stroke-width: 1.5; opacity: 0.8; }
+.bogen { fill: none; stroke: var(--tinte); stroke-width: 1.6; }
+.bogen.leise { stroke: var(--gedaempft); stroke-width: 1; opacity: 0.6; }
+.bogen.spricht { stroke-dasharray: 5 4; }
+.spitze { fill: var(--tinte); }
+.spitze-leise { fill: var(--gedaempft); }
+
+/* Seitenleiste */
+.seitenleiste { position: sticky; top: 16px; display: grid; gap: 14px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.kasten { padding: 16px 18px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; }
+.kasten h2 { margin: 0 0 4px; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.kasten h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gedaempft); }
+.kasten p { margin: 0 0 6px; }
+.marken { display: flex; flex-wrap: wrap; gap: 6px; }
+.marken:empty { display: none; }
+.marken .marke { max-width: none; margin: 0 0 6px; }
+.pfad { font-size: 12.5px; color: var(--tinte-2); overflow-wrap: anywhere; }
+.leise { font-size: 12.5px; color: var(--tinte-2); }
+.bezugsliste, .hinweise { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.bezugsliste span { display: block; font-size: 12.5px; color: var(--tinte-2); }
+.bezugsliste li { font-size: 13.5px; }
+.hinweise li { padding-left: 14px; font-size: 13.5px; color: var(--tinte-2); border-left: 2px solid var(--haarlinie); }
+.verweis { padding: 0; font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; color: var(--tinte); text-decoration: underline; text-decoration-color: var(--grundlinie); text-underline-offset: 3px; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+.verweis:hover { text-decoration-color: var(--tinte); }
+.ablauf ol { display: grid; gap: 2px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: schritt; }
+.schritt { display: flex; gap: 10px; width: 100%; padding: 7px 8px; font: inherit; font-size: 13.5px; text-align: left; color: var(--tinte); background: none; border: 1px solid transparent; border-radius: 8px; cursor: pointer; counter-increment: schritt; }
+.schritt::before { content: counter(schritt); display: grid; flex: none; place-items: center; width: 22px; height: 22px; font-size: 12px; color: var(--tinte-2); border: 1px solid var(--grundlinie); border-radius: 50%; }
+.schritt:hover { background: var(--wasch); }
+.schritt[aria-pressed="true"] { border-color: var(--tinte); }
+.schritt[aria-pressed="true"]::before { color: var(--flaeche); background: var(--tinte); border-color: var(--tinte); }
+
+/* Liste: dieselben Angaben als Tabelle */
+.liste { overflow-x: auto; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; }
+table { width: 100%; font-size: 13.5px; border-collapse: collapse; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--haarlinie); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gedaempft); white-space: nowrap; }
+td.datei { min-width: 210px; font-weight: 600; overflow-wrap: anywhere; }
+td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.fuss { margin-top: 22px; font-size: 12.5px; color: var(--gedaempft); }
+
+@media (max-width: 1100px) {
+  .buehne { grid-template-columns: minmax(0, 1fr); }
+  .seitenleiste { position: static; max-height: none; }
+}
+@media (max-width: 600px) {
+  .seite { padding: 20px 14px 32px; }
+  h1 { font-size: 23px; }
+  .karte { padding: 14px; }
+  .suchfeld { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knoten, .winkel { transition: none; }
+  .knoten.frisch, path.frisch { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="seite">
+  <header>
+    <p class="ueber">Landkarte des Programms</p>
+    <h1 id="titel"></h1>
+    <p class="zusammenfassung" id="zusammenfassung"></p>
+    <ul class="zahlen" id="zahlen" aria-label="Das Programm in Zahlen"></ul>
+  </header>
+
+  <div class="leiste">
+    <div class="umschalter" role="group" aria-label="Gliederung">
+      <button type="button" id="nach-bereich" aria-pressed="true">Nach Aufgabe</button>
+      <button type="button" id="nach-typ" aria-pressed="false">Nach Dateityp</button>
+    </div>
+    <div class="umschalter" role="group" aria-label="Darstellung">
+      <button type="button" id="als-karte" aria-pressed="true">Karte</button>
+      <button type="button" id="als-liste" aria-pressed="false">Liste</button>
+    </div>
+    <span id="nur-karte">
+      <button type="button" class="knopf" id="alle-auf">Alles aufklappen</button>
+      <button type="button" class="knopf" id="alle-zu">Alles zuklappen</button>
+      <label class="haken"><input type="checkbox" id="alle-linien"> Alle Verknüpfungen zeigen</label>
+    </span>
+    <span class="suchfeld">
+      <input type="search" id="suche" placeholder="Datei oder Aufgabe suchen" aria-label="Datei oder Aufgabe suchen">
+      <span id="treffer" aria-live="polite"></span>
+    </span>
+  </div>
+
+  <div class="buehne">
+    <div>
+      <section class="karte" id="karte" aria-label="Karte des Programms">
+        <div class="karteninhalt" id="karteninhalt">
+          <svg id="linien" aria-hidden="true">
+            <defs>
+              <marker id="spitze" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto"><path class="spitze" d="M0,0.5 L8,4 L0,7.5 z"/></marker>
+              <marker id="spitze-leise" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto"><path class="spitze-leise" d="M0,0.5 L8,4 L0,7.5 z"/></marker>
+            </defs>
+            <g id="aeste"></g>
+            <g id="boegen"></g>
+          </svg>
+          <div id="knoten"></div>
+        </div>
+      </section>
+      <section class="liste" id="liste" aria-label="Liste aller Dateien" hidden>
+        <table>
+          <thead>
+            <tr><th>Datei</th><th>Typ</th><th>Bereich</th><th class="zahl">Zeilen</th><th>Aufgabe</th><th>Benutzt</th><th>Wird benutzt von</th></tr>
+          </thead>
+          <tbody id="listenkoerper"></tbody>
+        </table>
+      </section>
+    </div>
+    <aside class="seitenleiste">
+      <section class="kasten" id="einzelheit" aria-live="polite"></section>
+      <section class="kasten ablauf" id="ablauf" hidden>
+        <h2>So läuft es ab</h2>
+        <p class="leise">Ein Klick auf einen Schritt zeigt, welche Dateien daran beteiligt sind.</p>
+        <ol id="schritte"></ol>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="fuss" id="stand"></footer>
+</div>
+<script type="application/json" id="daten">__DATEN__</script>
+<script type="module">
+__ANSICHT__
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Bei jedem Push und Pull Request: alle Tests und die Sicherheitsprüfung des Plugins.
+# Node.js ist auf ubuntu-latest vorinstalliert, ein eigener Schritt zum Einrichten entfällt (die Version steht im ersten Schritt).
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefung:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: node --version
+      - run: npm test
+      - run: node werkzeuge/sicherheit-plugin.mjs plugins/guia

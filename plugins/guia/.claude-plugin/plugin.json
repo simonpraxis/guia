@@ -1,0 +1,17 @@
+{
+  "name": "guia",
+  "displayName": "Guia",
+  "version": "0.8.0",
+  "description": "Führt Menschen ohne Vorwissen Schritt für Schritt von der Idee zum geprüften Softwareprodukt: eine Frage auf einmal, Check auf vorhandene Lösungen, ein Plan zum Bestätigen, Bauen mit unabhängiger Prüfung. Für Hackathons führt /guia:hackathon ein Team vor der Abgabezeit zu einer Demo, die auf der Bühne läuft, und zu einem Pitch.",
+  "author": {
+    "name": "Simon Klopsch"
+  },
+  "repository": "https://github.com/simonpraxis/guia",
+  "keywords": [
+    "vibe-coding",
+    "einsteiger",
+    "gefuehrt"
+  ],
+  "homepage": "https://github.com/simonpraxis/guia",
+  "license": "MIT"
+}
